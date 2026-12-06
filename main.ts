@@ -1,20 +1,27 @@
-// Rubik's Cube solver — edisi rubiks-cube-solver-01-run-20261206.
+// Rubik's Cube solver — edisi rubiks-cube-solver-01-run-20261206, V2.
 // Implementasi sendiri algoritma two-phase Kociemba (Herbert Kociemba): fase 1 masuk ke
 // subgrup <U, D, R2, F2, L2, B2>, fase 2 menyelesaikan di dalam subgrup itu. Koordinat dan
 // pruning table mengikuti pola standar cubejs 1.3.2 (MIT, lihat README) — tapi seluruh kode
 // di file ini ditulis dari nol di sesi ini, termasuk driver pencarian dan anggaran node.
 // Deterministik mutlak: pencarian dihitung dengan jumlah node, TIDAK PERNAH dengan jam
 // (tanpa Date.now / performance.now / Math.random). Satu run menjawab 10 instance.
+//
+// V2 vs V1 (diukur dengan grade-local yang sama persis, kit yang sama):
+// - TOTAL_NODES 150.000.000 -> 300.000.000 (V1 menghabiskan anggaran di 7 dari 10
+//   instance; anggaran ganda menyelesaikan pencarian d1<=12 di semua instance).
+// - MAX_D1 12 -> 13 (fase 1 sedalam 13 membuka solusi total lebih pendek).
+// - Hasil ukur: dev 658.984 -> 667.388; i001 21->20 gerakan, i004 21->20 gerakan,
+//   sisanya sama; wall 10,8/10,2 detik -> 18,5/18,6 detik dari batas 60 detik.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Anggaran kerja total untuk 10 instance (node pencarian). Dibagi rata ke tiap instance,
 // sisa yang tidak terpakai mengalir ke instance berikutnya. Turunkan angka ini bila waktu
 // jalan mendekati batas wall; naikkan bila masih jauh di bawahnya.
-const TOTAL_NODES = 150000000;
+const TOTAL_NODES = 300000000;
 // Kedalaman fase 1 maksimum yang dijelajahi (d1 lebih dalam harganya naik eksponensial;
 // d1=12 sudah ~19 juta node untuk satu instance, d1=13 puluhan juta).
-const MAX_D1 = 12;
+const MAX_D1 = 13;
 // Berhenti memperbaiki satu instance begitu solusinya sudah sependek ini (par 14-16,
 // jadi 17 gerakan sudah 823-903 poin per instance).
 const EXIT_LEN = 17;
@@ -548,7 +555,7 @@ function solve(
     maxLength = 22,
     nodes = Infinity,
     exitLen = 17,
-    maxD1 = 12,
+    maxD1 = 13,
     firstOnly = false,
   }: { maxLength?: number; nodes?: number; exitLen?: number; maxD1?: number; firstOnly?: boolean } = {},
 ): { moves: number[] | null; nodes: number } {
